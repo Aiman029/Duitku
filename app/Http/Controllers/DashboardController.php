@@ -66,10 +66,16 @@ class DashboardController extends Controller
             });
 
         // Data untuk line/bar chart: trend 6 bulan terakhir
+        $monthExpr = match (DB::connection()->getDriverName()) {
+            'pgsql' => "TO_CHAR(date, 'YYYY-MM')",
+            'sqlite' => "strftime('%Y-%m', date)",
+            default => "DATE_FORMAT(date, '%Y-%m')",
+        };
+
         $monthlyTrend = Transaction::where('user_id', $userId)
             ->where('date', '>=', now()->subMonths(5)->startOfMonth())
             ->select(
-                DB::raw("DATE_FORMAT(date, '%Y-%m') as month"),
+                DB::raw("{$monthExpr} as month"),
                 'type',
                 DB::raw('SUM(amount) as total')
             )
